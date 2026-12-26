@@ -23,3 +23,18 @@ create table if not exists users(
     role enum('agent','resident','admin') not null default 'resident'
 );
 
+
+
+-- parcel
+create table if not exists parcel(
+    id bigint auto_increment primary key,
+    recipient_id bigint not null,
+    agent_id bigint not null,
+    locker_id bigint not null,
+    status enum('waiting','collected','expired') not null default 'waiting',
+    dropped_at datetime not null,
+    picked_up_at datetime null,
+    foreign key (recipient_id) references users(id),
+    foreign key (agent_id) references users(id),
+    foreign key (locker_id) references locker(id)
+);
