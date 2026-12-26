@@ -30,6 +30,8 @@ public class Parcel {
 
     private LocalDateTime droppedAt;
     private LocalDateTime pickedUpAt;   // stays null until pickup
+
+    // getters and setters
     public Long getId() {
         return id;
     }
@@ -73,7 +75,7 @@ public class Parcel {
         this.pickedUpAt = pickedUpAt;
     }
 
-    // getters and setters
+    
 
     
 
