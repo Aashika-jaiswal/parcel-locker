@@ -38,3 +38,15 @@ create table if not exists parcel(
     foreign key (agent_id) references users(id),
     foreign key (locker_id) references locker(id)
 );
+
+
+-- pickup code
+
+create table if not exists pickup_code(
+    id bigint auto_increment primary key,
+    parcel_id bigint not null unique,     -- one code per parcel
+    code_hash varchar(100) not null,
+    expires_at datetime not null,
+    attempts int not null default 0,
+    foreign key (parcel_id) references parcel(id)
+);

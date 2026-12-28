@@ -1,10 +1,14 @@
 package com.example.parcel.locker;
 
 import java.lang.*;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -12,13 +16,20 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ParcelService {
 
-    private final LockerRepository lockers;
-    private final ParcelRepository parcels;
+    private static final Logger log = LoggerFactory.getLogger(ParcelService.class);
+private final SecureRandom random = new SecureRandom();
+private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public ParcelService(LockerRepository lockers, ParcelRepository parcels) {
-        this.lockers=lockers;
-        this.parcels=parcels;
-    }
+private final LockerRepository lockers;
+private final ParcelRepository parcels;
+private final PickupCodeRepository codes;
+
+public ParcelService(LockerRepository lockers, ParcelRepository parcels,
+                     PickupCodeRepository codes) {
+    this.lockers = lockers;
+    this.parcels = parcels;
+    this.codes = codes;
+}
 
     @Transactional
     public Parcel dropOff(Long recipientId, Long agentId, Locker.Size size) {
@@ -31,8 +42,21 @@ public class ParcelService {
         parcel.setAgentId(agentId);
         parcel.setLockerId(locker.getId());
         parcel.setDroppedAt(LocalDateTime.now());
-        return parcels.save(parcel);
+        Parcel saved = parcels.save(parcel);    // now it has an id
+        createCode(saved.getId());
+        return saved;
     }
+    private void createCode(Long parcelId) {
+    String otp = String.format("%06d", random.nextInt(1_000_000));
+
+    PickupCode code = new PickupCode();
+    code.setParcelId(parcelId);
+    code.setCodeHash(encoder.encode(otp));
+    code.setExpiresAt(LocalDateTime.now().plusHours(48));
+    codes.save(code);
+
+    log.info("OTP for parcel {} is {}", parcelId, otp);  // only for testing
+}
 
     private Locker findBestFit(Locker.Size size) {
         for (Locker.Size s : Locker.Size.values()) {   // small, medium, large
