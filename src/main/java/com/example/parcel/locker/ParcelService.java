@@ -123,6 +123,29 @@ public void expireOldParcels() {
     // 3. save them
     parcels.saveAll(oldParcels);
 }
+
+@Transactional
+public Parcel removeExpired(Long parcelId) {
+    // 1. look for the parcel,or throw 404
+    Parcel parcel=parcels.findById(parcelId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "sorry dear , we didnt find your parcel"));
+
+    // 2. if status is not expired, throw 409
+    if (parcel.getStatus()!=Parcel.Status.expired) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Be happy ! your parcel is not expired");
+    }
+
+    // 3. set status to returned
+    parcel.setStatus(Parcel.Status.returned);
+
+    // 4. make its locker available and save it
+    Locker locker=lockers.findById(parcel.getLockerId()).orElseThrow();
+    locker.setStatus(Locker.Status.available);
+    lockers.save(locker);
+
+    // 5. save and return the parcel
+    return parcels.save(parcel);
+}
 }
 
     

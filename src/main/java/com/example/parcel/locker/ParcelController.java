@@ -37,4 +37,9 @@ public Parcel pickUp(@PathVariable Long id, @Valid @RequestBody PickupRequest re
     return service.pickUp(id, request.otp());
 }
 
+@PostMapping("/{id}/remove")
+public Parcel removeExpired(@PathVariable Long id) {
+    return service.removeExpired(id);
+}
+
 }

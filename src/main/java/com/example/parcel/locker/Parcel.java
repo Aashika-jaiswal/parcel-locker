@@ -12,8 +12,7 @@ import jakarta.persistence.Table;
 @Table(name = "parcel")
 public class Parcel {
 
-    public enum Status { waiting, collected, expired }
-
+    public enum Status { waiting, collected, expired, returned }
     // id: same as before
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
