@@ -38,7 +38,14 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
 }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
+
     public Parcel dropOff(Long recipientId, Long agentId, Locker.Size size) {
+        // check for the role of the agent,
+       User agent = users.findById(agentId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "unknown agent"));
+        if (agent.getRole() != User.Role.agent) {
+    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "only agents can drop parcels");
+}
         Locker locker=findBestFit(size);
         locker.setStatus(Locker.Status.occupied);
         lockers.save(locker);
