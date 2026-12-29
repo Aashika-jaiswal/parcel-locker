@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,7 +32,7 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
     this.codes = codes;
 }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Parcel dropOff(Long recipientId, Long agentId, Locker.Size size) {
         Locker locker=findBestFit(size);
         locker.setStatus(Locker.Status.occupied);
@@ -64,7 +65,7 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
             if(s.compareTo(size)<0){
                 continue; //to small isliye we will skip it 
             }
-            Optional<Locker> found= lockers.findFirstBySizeAndStatus(s, Locker.Status.available);
+            Optional<Locker> found = lockers.lockFreeLocker(s.name());
             if(found.isPresent()){
                 return found.get();
             }

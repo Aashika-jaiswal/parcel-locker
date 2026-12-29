@@ -7,7 +7,8 @@ use parcel_locker;
 create table if not exists locker(
     id bigint auto_increment primary key,
     size enum('small','medium','large') not null,
-    status enum('available','occupied') not null default 'available'
+    status enum('available','occupied') not null default 'available',
+    index idx_locker_size_status (size, status)
 );
 
 
