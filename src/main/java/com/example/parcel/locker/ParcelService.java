@@ -71,32 +71,43 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
         }
         throw new ResponseStatusException(HttpStatus.CONFLICT, "no locker available");
     }
-    @Transactional
-public Parcel pickUp(Long parcelId) {
-    Parcel parcel=parcels.findById(parcelId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sorry ! but sadly not found"));
+   @Transactional(noRollbackFor = ResponseStatusException.class)
+public Parcel pickUp(Long parcelId, String otp) {
+    Parcel parcel = parcels.findById(parcelId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "parcel not found"));
 
-    // 1. if status is not waiting, throw CONFLICT
-    if (parcel.getStatus()!=Parcel.Status.waiting) {
-        throw new ResponseStatusException(HttpStatus.CONFLICT, "rn sorry but the parcel is not waiting for pickup");
+    if (parcel.getStatus() != Parcel.Status.waiting) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "parcel is not waiting");
     }
 
-    // 2. mark it collected and set the pickup time
+    PickupCode code = codes.findByParcelId(parcelId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "no code for parcel"));
+
+    if (code.getAttempts() >= 3) {
+        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too many attempts");
+    }
+    if (code.getExpiresAt().isBefore(LocalDateTime.now())) {
+        throw new ResponseStatusException(HttpStatus.GONE, "code expired");
+    }
+    if (!encoder.matches(otp, code.getCodeHash())) {
+        code.setAttempts(code.getAttempts() + 1);
+        codes.save(code);
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "wrong code");
+    }
+
     parcel.setStatus(Parcel.Status.collected);
     parcel.setPickedUpAt(LocalDateTime.now());
 
-    // 3. find its locker, make it available, save it
-    Locker locker=lockers.findById(parcel.getLockerId())
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "locker not found"));
+    Locker locker = lockers.findById(parcel.getLockerId()).orElseThrow();
     locker.setStatus(Locker.Status.available);
     lockers.save(locker);
 
-    // 4. save and return the parcel
     return parcels.save(parcel);
+}
 }
 
     
-}
+
 
 
 

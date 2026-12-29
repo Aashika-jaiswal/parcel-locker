@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 @RestController
@@ -29,10 +30,11 @@ public class ParcelController {
         return service.dropOff(request.recipientId(), request.agentId(), request.size());
     }
 
-    @PostMapping("/{id}/pickup")
-    public Parcel pickUp(@PathVariable Long id) {
-        return service.pickUp(id);
-    }
+    public record PickupRequest(@NotBlank String otp) {}
 
+@PostMapping("/{id}/pickup")
+public Parcel pickUp(@PathVariable Long id, @Valid @RequestBody PickupRequest request) {
+    return service.pickUp(id, request.otp());
+}
 
 }
