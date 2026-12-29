@@ -3,6 +3,7 @@ package com.example.parcel.locker;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -38,8 +39,9 @@ public Parcel pickUp(@PathVariable Long id, @Valid @RequestBody PickupRequest re
 }
 
 @PostMapping("/{id}/remove")
-public Parcel removeExpired(@PathVariable Long id) {
-    return service.removeExpired(id);
+public Parcel removeExpired(@PathVariable Long id,
+                            @RequestHeader("X-User-Id") Long userId) {
+    return service.removeExpired(id, userId);
 }
 
 }

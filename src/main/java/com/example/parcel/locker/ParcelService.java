@@ -26,12 +26,15 @@ private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 private final LockerRepository lockers;
 private final ParcelRepository parcels;
 private final PickupCodeRepository codes;
+private final UserRepository users;
+
 
 public ParcelService(LockerRepository lockers, ParcelRepository parcels,
-                     PickupCodeRepository codes) {
+                     PickupCodeRepository codes, UserRepository users) {
     this.lockers = lockers;
     this.parcels = parcels;
     this.codes = codes;
+    this.users = users;
 }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -125,7 +128,14 @@ public void expireOldParcels() {
 }
 
 @Transactional
-public Parcel removeExpired(Long parcelId) {
+public Parcel removeExpired(Long parcelId, Long userId) {
+    
+    User user = users.findById(userId)
+    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "unknown user"));
+    // if role is not admin throw 403
+    if (user.getRole() != User.Role.admin) {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "only admin can remove expired parcels");
+    }
     // 1. look for the parcel,or throw 404
     Parcel parcel=parcels.findById(parcelId)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "sorry dear , we didnt find your parcel"));
