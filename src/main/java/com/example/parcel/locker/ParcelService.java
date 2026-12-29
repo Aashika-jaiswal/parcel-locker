@@ -3,11 +3,13 @@ package com.example.parcel.locker;
 import java.lang.*;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -104,6 +106,22 @@ public Parcel pickUp(Long parcelId, String otp) {
     lockers.save(locker);
 
     return parcels.save(parcel);
+}
+
+@Scheduled(fixedRate = 60000)   // runs every minute
+@Transactional
+public void expireOldParcels() {
+    // 1. expiry limit is settign to 48hrs
+    LocalDateTime cutoff =LocalDateTime.now().minusHours(48);
+    List<Parcel> oldParcels =parcels.findByStatusAndDroppedAtBefore(Parcel.Status.waiting, cutoff);
+
+    // 2. set each one's status to expired
+    for (Parcel parcel:oldParcels) {
+        parcel.setStatus(Parcel.Status.expired);
+    }
+
+    // 3. save them
+    parcels.saveAll(oldParcels);
 }
 }
 
