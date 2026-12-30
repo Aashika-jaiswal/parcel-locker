@@ -1,6 +1,7 @@
 package com.example.parcel.locker;
 
 import java.lang.*;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,11 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 @Service
 public class ParcelService {
 
     private static final Logger log = LoggerFactory.getLogger(ParcelService.class);
+    private static final BigDecimal FEE_PER_DAY = new BigDecimal("20");
 private final SecureRandom random = new SecureRandom();
 private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -27,14 +28,16 @@ private final LockerRepository lockers;
 private final ParcelRepository parcels;
 private final PickupCodeRepository codes;
 private final UserRepository users;
+private final PaymentRepository payments;
 
 
 public ParcelService(LockerRepository lockers, ParcelRepository parcels,
-                     PickupCodeRepository codes, UserRepository users) {
+                     PickupCodeRepository codes, UserRepository users, PaymentRepository payments) {
     this.lockers = lockers;
     this.parcels = parcels;
     this.codes = codes;
     this.users = users;
+    this.payments=payments;
 }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -165,6 +168,55 @@ public Parcel removeExpired(Long parcelId, Long userId) {
 
     // 5. save and return the parcel
     return parcels.save(parcel);
+
+    
+}
+@Transactional
+public Parcel extend(Long parcelId, Long userId, int days) {
+    // 1. days must be 1 to 7, else 400 (BAD_REQUEST)
+    if(days<1|| days>7){
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "days must be between 1 and 7");
+
+    }
+    // 2. find the parcel, or 404
+    Parcel parcel=parcels.findById(parcelId)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "parcel not found"));
+    // 3. if parcel.getRecipientId() is not userId, 403
+    if(!parcel.getRecipientId().equals(userId)){
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "you are not the recipient of this parcel");
+    }
+
+    // 4. if status is not waiting, 409
+    if(parcel.getStatus()!=Parcel.Status.waiting){
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "parcel is not waiting");
+    }
+    // 5. if expiresAt is before now, 410 (GONE)
+    if(parcel.getExpiresAt().isBefore(LocalDateTime.now())){
+        throw new ResponseStatusException(HttpStatus.GONE, "parcel has already expired");
+    }
+
+    // 6. total days already bought
+    int bought = payments.findByParcelIdAndStatus(parcelId, Payment.Status.success)
+            .stream().mapToInt(Payment::getDays).sum();
+    //    if bought + days is more than 7, 409
+    if(bought+days>7){
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "you can only extend for a total of 7 days");
+    }
+    
+    BigDecimal totalFee = FEE_PER_DAY.multiply(BigDecimal.valueOf(days));
+
+    // 8. create a Payment: parcelId, days, amount, status success
+    Payment payment = new Payment();
+    payment.setParcelId(parcelId);
+    payment.setDays(days);
+    payment.setAmount(totalFee);
+    payment.setStatus(Payment.Status.success);
+    // 9. save the payment
+    payments.save(payment);
+    // 10. move the deadline forward by 'days'
+    parcel.setExpiresAt(parcel.getExpiresAt().plusDays(days));
+    // 11. save and return the parcel
+    return parcel;
 }
 }
 

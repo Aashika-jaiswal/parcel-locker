@@ -44,4 +44,13 @@ public Parcel removeExpired(@PathVariable Long id,
     return service.removeExpired(id, userId);
 }
 
+public record ExtendRequest(@NotNull Integer days) {}
+
+@PostMapping("/{id}/extend")
+public Parcel extend(@PathVariable Long id,
+                     @RequestHeader("X-User-Id") Long userId,
+                     @Valid @RequestBody ExtendRequest request) {
+    return service.extend(id, userId, request.days());
+}
+
 }
