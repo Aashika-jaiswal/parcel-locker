@@ -4,5 +4,5 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 public interface ParcelRepository extends JpaRepository<Parcel, Long> {
-    List<Parcel> findByStatusAndDroppedAtBefore(Parcel.Status status, LocalDateTime time);
+    List<Parcel> findByStatusAndExpiresAtBefore(Parcel.Status status, LocalDateTime time);
 }

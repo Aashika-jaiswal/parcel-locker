@@ -29,7 +29,7 @@ public class Parcel {
 
     private LocalDateTime droppedAt;
     private LocalDateTime pickedUpAt;   // stays null until pickup
-
+    private LocalDateTime expiresAt;      // stays null until expiration
     // getters and setters
     public Long getId() {
         return id;
@@ -73,9 +73,11 @@ public class Parcel {
     public void setPickedUpAt(LocalDateTime pickedUpAt) {
         this.pickedUpAt = pickedUpAt;
     }
-
-    
-
-    
+    public LocalDateTime getExpiresAt() {
+        return expiresAt;
+    }
+    public void setExpiresAt(LocalDateTime expiresAt) {
+        this.expiresAt = expiresAt;
+    }   
 
 }

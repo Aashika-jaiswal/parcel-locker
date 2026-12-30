@@ -55,8 +55,10 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
         parcel.setAgentId(agentId);
         parcel.setLockerId(locker.getId());
         parcel.setDroppedAt(LocalDateTime.now());
+        parcel.setExpiresAt(LocalDateTime.now().plusHours(48));
         Parcel saved = parcels.save(parcel);    // now it has an id
         createCode(saved.getId());
+        
         return saved;
     }
     private void createCode(Long parcelId) {
@@ -99,9 +101,10 @@ public Parcel pickUp(Long parcelId, String otp) {
     if (code.getAttempts() >= 3) {
         throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "too many attempts");
     }
-    if (code.getExpiresAt().isBefore(LocalDateTime.now())) {
-        throw new ResponseStatusException(HttpStatus.GONE, "code expired");
-    }
+    if (parcel.getExpiresAt().isBefore(LocalDateTime.now())) {
+    throw new ResponseStatusException(HttpStatus.GONE, "parcel deadline passed");
+}
+    
     if (!encoder.matches(otp, code.getCodeHash())) {
         code.setAttempts(code.getAttempts() + 1);
         codes.save(code);
@@ -122,8 +125,8 @@ public Parcel pickUp(Long parcelId, String otp) {
 @Transactional
 public void expireOldParcels() {
     // 1. expiry limit is settign to 48hrs
-    LocalDateTime cutoff =LocalDateTime.now().minusHours(48);
-    List<Parcel> oldParcels =parcels.findByStatusAndDroppedAtBefore(Parcel.Status.waiting, cutoff);
+    LocalDateTime now = LocalDateTime.now();
+    List<Parcel> oldParcels = parcels.findByStatusAndExpiresAtBefore(Parcel.Status.waiting, now);
 
     // 2. set each one's status to expired
     for (Parcel parcel:oldParcels) {
