@@ -51,3 +51,16 @@ create table if not exists pickup_code(
     attempts int not null default 0,
     foreign key (parcel_id) references parcel(id)
 );
+
+
+-- payment
+
+create table payment(
+    id bigint auto_increment primary key,
+    parcel_id bigint not null,
+    days int not null comment 'extra days in locker',
+    amount decimal(10,2)not null,
+    status enum('success', 'refund_pending','refunded') not null default 'refund_pending',
+    created_at datetime not null default current_timestamp,
+    foreign key (parcel_id) references parcel(id)
+);
