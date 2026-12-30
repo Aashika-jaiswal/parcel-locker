@@ -171,15 +171,17 @@ public Parcel removeExpired(Long parcelId, Long userId) {
 
     
 }
-@Transactional
+@Transactional(isolation= Isolation.READ_COMMITTED)
 public Parcel extend(Long parcelId, Long userId, int days) {
     // 1. days must be 1 to 7, else 400 (BAD_REQUEST)
     if(days<1|| days>7){
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "days must be between 1 and 7");
 
     }
+    //which line reads the new method
+    Optional<Parcel> lockedParcel = parcels.lockById(parcelId);
     // 2. find the parcel, or 404
-    Parcel parcel=parcels.findById(parcelId)
+    Parcel parcel=lockedParcel
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "parcel not found"));
     // 3. if parcel.getRecipientId() is not userId, 403
     if(!parcel.getRecipientId().equals(userId)){
@@ -216,7 +218,7 @@ public Parcel extend(Long parcelId, Long userId, int days) {
     // 10. move the deadline forward by 'days'
     parcel.setExpiresAt(parcel.getExpiresAt().plusDays(days));
     // 11. save and return the parcel
-    return parcel;
+    return parcels.save(parcel);
 }
 }
 
