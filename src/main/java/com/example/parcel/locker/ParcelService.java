@@ -172,7 +172,7 @@ public Parcel removeExpired(Long parcelId, Long userId) {
     
 }
 @Transactional(isolation= Isolation.READ_COMMITTED)
-public Parcel extend(Long parcelId, Long userId, int days) {
+public Parcel extend(Long parcelId, Long userId, int days, String idempotencyKey) {
     // 1. days must be 1 to 7, else 400 (BAD_REQUEST)
     if(days<1|| days>7){
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "days must be between 1 and 7");
@@ -187,6 +187,10 @@ public Parcel extend(Long parcelId, Long userId, int days) {
     if(!parcel.getRecipientId().equals(userId)){
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "you are not the recipient of this parcel");
     }
+    // same key again = already paid, so change nothing
+if (payments.existsByParcelIdAndIdempotencyKey(parcelId, idempotencyKey)) {
+    return parcel;
+}
 
     // 4. if status is not waiting, 409
     if(parcel.getStatus()!=Parcel.Status.waiting){
@@ -214,6 +218,8 @@ public Parcel extend(Long parcelId, Long userId, int days) {
     payment.setAmount(totalFee);
     payment.setStatus(Payment.Status.success);
     // 9. save the payment
+    payment.setIdempotencyKey(idempotencyKey);
+   
     payments.save(payment);
     // 10. move the deadline forward by 'days'
     parcel.setExpiresAt(parcel.getExpiresAt().plusDays(days));

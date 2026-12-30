@@ -32,6 +32,11 @@ public class Payment {
     
     @Enumerated(EnumType.STRING)
     private Status status=Status.refund_pending;
+
+    private String idempotencyKey;
+
+    public String getIdempotencyKey() { return idempotencyKey; }
+    public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
     //getters and setters
     
 
@@ -80,6 +85,7 @@ public class Payment {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+    
     
 
     

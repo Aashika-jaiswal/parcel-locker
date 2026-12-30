@@ -49,8 +49,9 @@ public record ExtendRequest(@NotNull Integer days) {}
 @PostMapping("/{id}/extend")
 public Parcel extend(@PathVariable Long id,
                      @RequestHeader("X-User-Id") Long userId,
+                     @RequestHeader("Idempotency-Key") String key,
                      @Valid @RequestBody ExtendRequest request) {
-    return service.extend(id, userId, request.days());
+    return service.extend(id, userId, request.days(), key);
 }
 
 }
