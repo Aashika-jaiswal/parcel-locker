@@ -1,10 +1,14 @@
 package com.example.parcel.locker;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 class ParcelServiceTest {
 
@@ -37,4 +41,21 @@ class ParcelServiceTest {
         verify(lockers, never()).lockFreeLocker("small");
         assertEquals(Locker.Status.occupied, large.getStatus());
     }
+
+    @Test
+void strangerCannotExtendParcel() {
+    // arrange: a parcel that belongs to user 1
+    Parcel parcel = new Parcel();
+    parcel.setRecipientId(1L);
+    when(parcels.lockById(40L)).thenReturn(Optional.of(parcel));
+
+    // act + assert: user 8 tries, and we expect an error
+    ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> service.extend(40L, 8L, 2, "abc"));
+
+    assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
+    verify(payments, never()).save(any());   // no money taken
+}
+
+
 }
