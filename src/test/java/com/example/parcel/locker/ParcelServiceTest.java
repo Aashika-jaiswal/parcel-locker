@@ -56,6 +56,28 @@ void strangerCannotExtendParcel() {
     assertEquals(HttpStatus.FORBIDDEN, error.getStatusCode());
     verify(payments, never()).save(any());   // no money taken
 }
+@Test
+void cannotExtendMoreThanSevenDays() {
+    // Priya's parcel, still inside its deadline
+    Parcel parcel = new Parcel();
+    parcel.setRecipientId(1L);
+    parcel.setExpiresAt(java.time.LocalDateTime.now().plusDays(1));
+    when(parcels.lockById(40L)).thenReturn(Optional.of(parcel));
+
+    // she already bought some days
+    Payment old = new Payment();
+    old.setDays(5);      // blank 1: how many did she already buy?
+    when(payments.findByParcelIdAndStatus(40L, Payment.Status.success))
+            .thenReturn(java.util.List.of(old));
+
+    // she asks for more
+    ResponseStatusException error = assertThrows(ResponseStatusException.class,
+            () -> service.extend(40L, 1L, 3, "abc"));   // blank 2: how many is she asking?
+
+    // the app should say no
+    assertEquals(HttpStatus.CONFLICT, error.getStatusCode());  // blank 3: which error?
+    verify(payments, never()).save(any());                 // no money taken
+}
 
 
 }
