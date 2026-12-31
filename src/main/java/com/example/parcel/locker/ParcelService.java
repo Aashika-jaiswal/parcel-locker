@@ -49,6 +49,11 @@ public ParcelService(LockerRepository lockers, ParcelRepository parcels,
         if (agent.getRole() != User.Role.agent) {
     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "only agents can drop parcels");
 }
+// your turn: if the recipient does not exist, throw 404 "recipient not found"
+       if (!users.existsById(recipientId)) {
+    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "recipient not found");
+}
+
         Locker locker=findBestFit(size);
         locker.setStatus(Locker.Status.occupied);
         lockers.save(locker);
